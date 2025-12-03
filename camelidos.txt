@@ -1,0 +1,338 @@
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Rectangle = iTextSharp.text.Rectangle;
+
+
+
+namespace CAMELIDOS
+{
+    public partial class btn_volver : Form
+    {
+        SqlConnection conexion = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;");
+        public btn_volver()
+        {
+            InitializeComponent();
+        }
+
+        private void Form3_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        void CargarCamelidos()
+        {
+            try
+            {
+                
+
+                SqlCommand cmd = new SqlCommand("sp_ListarCamelidos", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+
+                dgv_camelidos.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error: " + ex.Message);
+            }
+            finally
+            {
+                
+            }
+        }
+       
+        private void btn_cargar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                
+
+                string query = "SELECT * FROM Camelidos";
+                SqlDataAdapter da = new SqlDataAdapter(query, conexion);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+
+                dgv_camelidos.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al cargar datos: " + ex.Message);
+            }
+            finally
+            {
+                
+            }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            Form2 f2 = new Form2();
+
+
+            f2.Show();
+
+
+            this.Hide();
+        }
+
+        private void btn_insertar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_InsertarCamelido", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@NroOrden", int.Parse(txt_orden.Text));
+                cmd.Parameters.AddWithValue("@AretePropietario", txt_propietario.Text);
+                cmd.Parameters.AddWithValue("@AreteRG", txt_rg.Text);
+                cmd.Parameters.AddWithValue("@Libro", txt_libro.Text);
+                cmd.Parameters.AddWithValue("@Color", txt_color.Text);
+                cmd.Parameters.AddWithValue("@Sexo", txt_sexo.Text);
+                cmd.Parameters.AddWithValue("@FechaNacimiento", dtp_fecha.Value);
+                cmd.Parameters.AddWithValue("@EdadDentaria", txt_edad.Text);
+
+                cmd.ExecuteNonQuery();
+                MessageBox.Show("Camélido registrado correctamente.");
+
+                CargarCamelidos();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al insertar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void btn_buscar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_BuscarCamelido", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@AreteRG", txt_rg.Text);
+
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+
+                dgv_camelidos.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al buscar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_ActualizarCamelido", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@NroOrden", int.Parse(txt_orden.Text));
+                cmd.Parameters.AddWithValue("@AretePropietario", txt_propietario.Text);
+                cmd.Parameters.AddWithValue("@AreteRG", txt_rg.Text);
+                cmd.Parameters.AddWithValue("@Libro", txt_libro.Text);
+                cmd.Parameters.AddWithValue("@Color", txt_color.Text);
+                cmd.Parameters.AddWithValue("@Sexo", txt_sexo.Text);
+                cmd.Parameters.AddWithValue("@FechaNacimiento", dtp_fecha.Value);
+                cmd.Parameters.AddWithValue("@EdadDentaria", txt_edad.Text);
+
+                cmd.ExecuteNonQuery();
+                MessageBox.Show("Camélido actualizado correctamente.");
+
+                CargarCamelidos();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al actualizar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+                SqlCommand cmd = new SqlCommand("sp_EliminarCamelido", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@AreteRG", txt_rg.Text);
+
+                cmd.ExecuteNonQuery();
+                MessageBox.Show("Camélido eliminado correctamente.");
+
+                CargarCamelidos();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al eliminar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void dgv_camelidos_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                DataGridViewRow fila = dgv_camelidos.Rows[e.RowIndex];
+
+                txt_orden.Text = fila.Cells["NroOrden"].Value.ToString();
+                txt_propietario.Text = fila.Cells["AretePropietario"].Value.ToString();
+                txt_rg.Text = fila.Cells["AreteRG"].Value.ToString();
+                txt_libro.Text = fila.Cells["Libro"].Value.ToString();
+                txt_color.Text = fila.Cells["Color"].Value.ToString();
+                txt_sexo.Text = fila.Cells["Sexo"].Value.ToString();
+                dtp_fecha.Text = fila.Cells["FechaNacimiento"].Value.ToString();
+                txt_edad.Text = fila.Cells["EdadDentaria"].Value.ToString();
+            }
+        }
+
+        void Limpiar()
+        {
+            txt_orden.Clear();
+            txt_propietario.Clear();
+            txt_rg.Clear();
+            txt_libro.Clear();
+            txt_color.Clear();
+            txt_sexo.Clear();
+            txt_edad.Clear();
+            dtp_fecha.Value = DateTime.Now;
+        }
+
+        private void btn_generarcer_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // === RUTA DE SALIDA DEL PDF ===
+                string carpetaSalida = @"C:\CamelidosPDF\Certificados\";
+                if (!Directory.Exists(carpetaSalida))
+                    Directory.CreateDirectory(carpetaSalida);
+
+                string rutaPDF = carpetaSalida + $"Certificado_{txt_rg.Text}.pdf";
+
+                // === RUTA DEL FONDO ===
+                string rutaImagen = @"C:\CamelidosPDF\Plantillas\certificado_fondo.png";
+
+                if (!File.Exists(rutaImagen))
+                {
+                    MessageBox.Show("La imagen de fondo no existe:\n" + rutaImagen);
+                    return;
+                }
+
+                // === DOCUMENTO HORIZONTAL ===
+                Document doc = new Document(PageSize.A4.Rotate(), 0, 0, 0, 0);
+                PdfWriter writer = PdfWriter.GetInstance(doc, new FileStream(rutaPDF, FileMode.Create));
+                doc.Open();
+
+                // === FONDO ===
+                iTextSharp.text.Image bg = iTextSharp.text.Image.GetInstance(rutaImagen);
+                bg.SetAbsolutePosition(0, 0);
+                bg.ScaleToFit(doc.PageSize.Width, doc.PageSize.Height);
+                doc.Add(bg);
+
+                // === FUENTES ===
+                BaseFont bf = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.CP1252, false);
+                PdfContentByte cb = writer.DirectContent;
+
+                float fontSize = 14.5f;
+
+                void PonerTexto(float x, float y, string texto)
+                {
+                    cb.BeginText();
+                    cb.SetFontAndSize(bf, fontSize);
+                    cb.ShowTextAligned(Element.ALIGN_LEFT, texto, x, y, 0);
+                    cb.EndText();
+                }
+
+                // === COORDENADAS ===
+                float fila1 = 395;
+                float fila2 = 365;
+                float fila3 = 340;
+                float fila4 = 315;
+                float fila5 = 290;
+                float fila6 = 265;
+
+                float col1 = 120;
+                float col2 = 325;
+                float col3 = 520;
+
+                // ======== FILA 1 ========
+                PonerTexto(col1, fila1, "Arete RG: " + txt_rg.Text);
+                PonerTexto(col2, fila1, "Propietario: " + txt_propietario.Text);
+                PonerTexto(col3, fila1, "Color: " + txt_color.Text);
+
+                // ======== FILA 2 ========
+                PonerTexto(col1, fila2,
+                    "La alpaca identificada con el arete RG " + txt_rg.Text + " en la oreja ha sido");
+
+                // ======== FILA 3 ========
+                PonerTexto(col1, fila3,
+                    "inscrita en el Libro Abierto de Identificadas de los Registros Genealógicos de Alpacas de");
+
+                // ======== FILA 4 ========
+                PonerTexto(col1, fila4,
+                    "acuerdo al Reglamento del Programa de Libro Abierto.");
+
+                // ======== FILA 5 (Edad dentaria) ========
+                PonerTexto(col1, fila5, "Edad dentaria: " + txt_edad.Text);
+
+                // ======== FILA 6 (Propietario + Fecha Nacimiento, súper juntos) ========
+
+                PonerTexto(col1, fila6,
+                    "Propietario: " + txt_propietario.Text);
+
+                // *** Súper cerca: col1 + 140 ***
+                PonerTexto(col1 + 140, fila6,
+                    "Fecha de nacimiento: " + dtp_fecha.Text);
+
+                doc.Close();
+
+                MessageBox.Show("PDF generado correctamente:\n" + rutaPDF);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("ERROR: " + ex.Message);
+            }
+        }
+    }
+}

@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace CAMELIDOS
+{
+    public partial class Form6 : Form
+    {
+        SqlConnection conexion = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;");
+        public Form6()
+        {
+            InitializeComponent();
+        }
+
+        private void Form6_Load(object sender, EventArgs e)
+        {
+            CargarPropietarios();
+        }
+        void CargarPropietarios()
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    SqlCommand cmd = new SqlCommand("sp_ListarPropietarios", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    SqlDataAdapter da = new SqlDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    dgv_propietarios.DataSource = dt;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al cargar propietarios: " + ex.Message);
+            }
+        }
+
+        private void btn_cargar_Click(object sender, EventArgs e)
+        {
+            CargarPropietarios();
+        }
+
+        private void btn_insertar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // Validar que el RegistroGenealogico exista en Camelidos
+                if (!ExisteCamélido(txt_registro.Text))
+                {
+                    MessageBox.Show("El Registro Genealógico ingresado no existe en Camelidos.");
+                    return;
+                }
+
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_InsertarPropietario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@Propietario", txt_propietario.Text);
+                    cmd.Parameters.AddWithValue("@Anexo", txt_anexo.Text);
+                    cmd.Parameters.AddWithValue("@Distrito", txt_distrito.Text);
+                    cmd.Parameters.AddWithValue("@Fecha", dtp_fecha.Value.Date);
+                    cmd.Parameters.AddWithValue("@RegistroGenealogico", txt_registro.Text);
+                    cmd.Parameters.AddWithValue("@Recibo", txt_recibo.Text);
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                MessageBox.Show("Propietario registrado correctamente.");
+                CargarPropietarios();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al insertar: " + ex.Message);
+            }
+        }
+
+        private void btn_buscar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_BuscarPropietarioPorID", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ID", int.Parse(txt_id.Text));
+
+                    SqlDataAdapter da = new SqlDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    dgv_propietarios.DataSource = dt;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al buscar: " + ex.Message);
+            }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!ExisteCamélido(txt_registro.Text))
+                {
+                    MessageBox.Show("El Registro Genealógico ingresado no existe en Camelidos.");
+                    return;
+                }
+
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_ActualizarPropietario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@ID", int.Parse(txt_id.Text));
+                    cmd.Parameters.AddWithValue("@Propietario", txt_propietario.Text);
+                    cmd.Parameters.AddWithValue("@Anexo", txt_anexo.Text);
+                    cmd.Parameters.AddWithValue("@Distrito", txt_distrito.Text);
+                    cmd.Parameters.AddWithValue("@Fecha", dtp_fecha.Value.Date);
+                    cmd.Parameters.AddWithValue("@RegistroGenealogico", txt_registro.Text);
+                    cmd.Parameters.AddWithValue("@Recibo", txt_recibo.Text);
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                MessageBox.Show("Propietario actualizado correctamente.");
+                CargarPropietarios();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al actualizar: " + ex.Message);
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_EliminarPropietario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@ID", int.Parse(txt_id.Text));
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                MessageBox.Show("Propietario eliminado correctamente.");
+                CargarPropietarios();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al eliminar: " + ex.Message);
+            }
+        }
+
+        private void dgv_propietarios_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                DataGridViewRow fila = dgv_propietarios.Rows[e.RowIndex];
+
+                txt_id.Text = fila.Cells["ID"].Value.ToString();
+                txt_propietario.Text = fila.Cells["Propietario"].Value.ToString();
+                txt_anexo.Text = fila.Cells["Anexo"].Value.ToString();
+                txt_distrito.Text = fila.Cells["Distrito"].Value.ToString();
+                dtp_fecha.Value = Convert.ToDateTime(fila.Cells["Fecha"].Value);
+                txt_registro.Text = fila.Cells["RegistroGenealogico"].Value.ToString();
+                txt_recibo.Text = fila.Cells["Recibo"].Value.ToString();
+            }
+        }
+        void Limpiar()
+        {
+            txt_id.Clear();
+            txt_propietario.Clear();
+            txt_anexo.Clear();
+            txt_distrito.Clear();
+            dtp_fecha.Value = DateTime.Today;
+            txt_registro.Clear();
+            txt_recibo.Clear();
+        }
+
+        private void btn_volver_Click(object sender, EventArgs e)
+        {
+            Form2 f2 = new Form2();
+
+
+            f2.Show();
+
+
+            this.Hide();
+        }
+        bool ExisteCamélido(string registro)
+        {
+            bool existe = false;
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(conexion.ConnectionString))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("SELECT COUNT(*) FROM Camelidos WHERE AreteRG = @AreteRG", cn);
+                    cmd.Parameters.AddWithValue("@AreteRG", registro);
+                    int count = (int)cmd.ExecuteScalar();
+                    existe = count > 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al verificar camélido: " + ex.Message);
+            }
+            return existe;
+        }
+    }
+}

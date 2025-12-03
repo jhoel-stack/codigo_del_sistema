@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace CAMELIDOS
+{
+    public partial class Form5 : Form
+    {
+        string cadena = "Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;";
+
+
+        public Form5()
+        {
+            InitializeComponent();
+        }
+
+        private void panel1_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void Form5_Load(object sender, EventArgs e)
+        {
+            CargarUsuarios();
+            dgv_usuarios.CellFormatting += dgv_usuarios_CellFormatting;
+        }
+
+        void CargarUsuarios()
+        {
+            using (SqlConnection cn = new SqlConnection(cadena))
+            {
+                try
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_ListarUsuarios", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    SqlDataAdapter da = new SqlDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    dgv_usuarios.DataSource = dt;
+
+                    // Ocultar la clave con asteriscos
+                    
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al cargar: " + ex.Message);
+                }
+            }
+        }
+
+        private void btn_insertar_Click(object sender, EventArgs e)
+        {
+            using (SqlConnection cn = new SqlConnection(cadena))
+            {
+                try
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_InsertarUsuario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@Usuario", txt_usuario.Text);
+                    cmd.Parameters.AddWithValue("@Clave", txt_clave.Text);
+
+                    cmd.ExecuteNonQuery();
+                    MessageBox.Show("Usuario registrado");
+
+                    CargarUsuarios();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al insertar: " + ex.Message);
+                }
+            }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            using (SqlConnection cn = new SqlConnection(cadena))
+            {
+                try
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_ActualizarUsuario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@ID", txt_id.Text);
+                    cmd.Parameters.AddWithValue("@Usuario", txt_usuario.Text);
+                    cmd.Parameters.AddWithValue("@Clave", txt_clave.Text);
+
+                    cmd.ExecuteNonQuery();
+                    MessageBox.Show("Usuario actualizado");
+
+                    CargarUsuarios();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al actualizar: " + ex.Message);
+                }
+            }
+        }
+
+        private void btn_buscar_Click(object sender, EventArgs e)
+        {
+            using (SqlConnection cn = new SqlConnection(cadena))
+            {
+                try
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_BuscarUsuario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@ID", txt_id.Text);
+
+                    SqlDataReader dr = cmd.ExecuteReader();
+
+                    if (dr.Read())
+                    {
+                        txt_usuario.Text = dr["Usuario"].ToString();
+                        txt_clave.Text = dr["Clave"].ToString();
+                    }
+                    else
+                    {
+                        MessageBox.Show("Usuario no encontrado");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al buscar: " + ex.Message);
+                }
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            using (SqlConnection cn = new SqlConnection(cadena))
+            {
+                try
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_EliminarUsuario", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@ID", txt_id.Text);
+
+                    cmd.ExecuteNonQuery();
+                    MessageBox.Show("Usuario eliminado");
+
+                    CargarUsuarios();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al eliminar: " + ex.Message);
+                }
+            }
+        }
+
+        private void btn_cargar_Click(object sender, EventArgs e)
+        {
+            CargarUsuarios();
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            Form2 f2 = new Form2(); 
+
+
+            f2.Show();
+
+
+            this.Hide();
+        }
+
+        private void dgv_usuarios_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                txt_id.Text = dgv_usuarios.Rows[e.RowIndex].Cells["ID"].Value?.ToString();
+                txt_usuario.Text = dgv_usuarios.Rows[e.RowIndex].Cells["Usuario"].Value?.ToString();
+
+                // Sacar la clave real desde el DataSource (no del ****)
+                DataRowView rowView = dgv_usuarios.Rows[e.RowIndex].DataBoundItem as DataRowView;
+
+                if (rowView != null)
+                {
+                    txt_clave.Text = rowView["Clave"].ToString();
+                }
+            }
+        }
+
+        private void dgv_usuarios_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (dgv_usuarios.Columns[e.ColumnIndex].Name == "Clave" && e.Value != null)
+            {
+                e.Value = new string('*', e.Value.ToString().Length);
+                e.FormattingApplied = true;
+            }
+        }
+    }
+}

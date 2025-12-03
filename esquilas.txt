@@ -1,0 +1,341 @@
+using iTextSharp.text;
+using iTextSharp.text.pdf;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace CAMELIDOS
+{
+    public partial class Form4 : Form
+    {
+        SqlConnection conexion = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;");
+        public Form4()
+        {
+            InitializeComponent();
+        }
+
+        private void Form4_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        void CargarEsquilas()
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;"))
+                {
+                    SqlCommand cmd = new SqlCommand("sp_ListarEsquilas", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    SqlDataAdapter da = new SqlDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    dgv_esquila.DataSource = dt;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error: " + ex.Message);
+            }
+        }
+
+
+
+        private void btn_cargar_Click(object sender, EventArgs e)
+        {
+            CargarEsquilas();
+        }
+
+        private void btn_volver_Click(object sender, EventArgs e)
+        {
+            Form2 f2 = new Form2();
+
+
+            f2.Show();
+
+
+            this.Hide();
+        }
+
+        private void btn_insertar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;"))
+                {
+                    cn.Open();
+
+                    SqlCommand cmd = new SqlCommand("sp_InsertarEsquila", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@AreteRG", txt_arete.Text);
+                    cmd.Parameters.AddWithValue("@Anio", int.Parse(txt_anio.Text));
+                    cmd.Parameters.AddWithValue("@LongitudMechaCM", decimal.Parse(txt_longitud.Text));
+                    cmd.Parameters.AddWithValue("@FinuraFibraMicras", decimal.Parse(txt_finura.Text));
+                    cmd.Parameters.AddWithValue("@PesoVellonLb", decimal.Parse(txt_pesoVellon.Text));
+                    cmd.Parameters.AddWithValue("@Talla", txt_talla.Text);
+                    cmd.Parameters.AddWithValue("@PesoVivoKg", decimal.Parse(txt_pesoVivo.Text));
+                    cmd.Parameters.AddWithValue("@Observaciones", txt_obs.Text);
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                MessageBox.Show("Esquila registrada correctamente.");
+                CargarEsquilas();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al insertar: " + ex.Message);
+            }
+        }
+
+        private void btn_buscar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_BuscarEsquila", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@AreteRG", txt_arete.Text);
+
+                SqlDataAdapter da = new SqlDataAdapter(cmd);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+
+                dgv_esquila.DataSource = dt;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al buscar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_ActualizarEsquila", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@ID", int.Parse(txt_id.Text));
+                cmd.Parameters.AddWithValue("@AreteRG", txt_arete.Text);
+                cmd.Parameters.AddWithValue("@Anio", int.Parse(txt_anio.Text));
+                cmd.Parameters.AddWithValue("@LongitudMechaCM", decimal.Parse(txt_longitud.Text));
+                cmd.Parameters.AddWithValue("@FinuraFibraMicras", decimal.Parse(txt_finura.Text));
+                cmd.Parameters.AddWithValue("@PesoVellonLb", decimal.Parse(txt_pesoVellon.Text));
+                cmd.Parameters.AddWithValue("@Talla", txt_talla.Text);
+                cmd.Parameters.AddWithValue("@PesoVivoKg", decimal.Parse(txt_pesoVivo.Text));
+                cmd.Parameters.AddWithValue("@Observaciones", txt_obs.Text);
+
+                cmd.ExecuteNonQuery();
+                MessageBox.Show("Esquila actualizada correctamente.");
+
+                CargarEsquilas();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al actualizar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                conexion.Open();
+
+                SqlCommand cmd = new SqlCommand("sp_EliminarEsquila", conexion);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@ID", int.Parse(txt_id.Text));
+
+                cmd.ExecuteNonQuery();
+                MessageBox.Show("Esquila eliminada correctamente.");
+
+                CargarEsquilas();
+                Limpiar();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al eliminar: " + ex.Message);
+            }
+            finally
+            {
+                conexion.Close();
+            }
+        }
+
+        private void dgv_esquila_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                DataGridViewRow fila = dgv_esquila.Rows[e.RowIndex];
+
+                txt_id.Text = fila.Cells["ID"].Value.ToString();
+                txt_arete.Text = fila.Cells["AreteRG"].Value.ToString();
+                txt_anio.Text = fila.Cells["Anio"].Value.ToString();
+                txt_longitud.Text = fila.Cells["LongitudMechaCM"].Value.ToString();
+                txt_finura.Text = fila.Cells["FinuraFibraMicras"].Value.ToString();
+                txt_pesoVellon.Text = fila.Cells["PesoVellonLb"].Value.ToString();
+                txt_talla.Text = fila.Cells["Talla"].Value.ToString();
+                txt_pesoVivo.Text = fila.Cells["PesoVivoKg"].Value.ToString();
+                txt_obs.Text = fila.Cells["Observaciones"].Value.ToString();
+            }
+        }
+
+        void Limpiar()
+        {
+            txt_id.Clear();
+            txt_arete.Clear();
+            txt_anio.Clear();
+            txt_longitud.Clear();
+            txt_finura.Clear();
+            txt_pesoVellon.Clear();
+            txt_talla.Clear();
+            txt_pesoVivo.Clear();
+            txt_obs.Clear();
+        }
+
+        private void panel1_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void txt_filtro_TextChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection("Server=DESKTOP-3J33P8A;Database=Camelidos;User Id=sa;Password=12345678;"))
+                {
+                    cn.Open();
+                    SqlCommand cmd = new SqlCommand("sp_BuscarEsquilasGlobal", cn);
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@Filtro", txt_filtro.Text);
+
+                    SqlDataAdapter da = new SqlDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    dgv_esquila.DataSource = dt;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al filtrar: " + ex.Message);
+            }
+        }
+
+        private void btn_generar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // === RUTA DE SALIDA ===
+                string carpetaSalida = @"C:\CamelidosPDF\Esquilas\";
+                if (!System.IO.Directory.Exists(carpetaSalida))
+                    System.IO.Directory.CreateDirectory(carpetaSalida);
+
+                string rutaPDF = carpetaSalida + $"Reporte_Esquilas_Tabla_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+
+                // === IMAGEN DE FONDO ===
+                string rutaFondo = @"C:\CamelidosPDF\Plantillas\esquilas_fondo.png";
+                if (!System.IO.File.Exists(rutaFondo))
+                {
+                    MessageBox.Show("No se encontró la imagen de fondo:\n" + rutaFondo);
+                    return;
+                }
+
+                // === DOCUMENTO ===
+                iTextSharp.text.Document doc = new iTextSharp.text.Document(iTextSharp.text.PageSize.A4, 20, 20, 20, 20);
+                iTextSharp.text.pdf.PdfWriter writer =
+                    iTextSharp.text.pdf.PdfWriter.GetInstance(doc, new System.IO.FileStream(rutaPDF, System.IO.FileMode.Create));
+
+                doc.Open();
+
+                // === FONDO ===
+                iTextSharp.text.Image bg = iTextSharp.text.Image.GetInstance(rutaFondo);
+                bg.SetAbsolutePosition(0, 0);
+                bg.ScaleAbsolute(doc.PageSize.Width, doc.PageSize.Height);
+
+                iTextSharp.text.pdf.PdfContentByte cb = writer.DirectContentUnder;
+                cb.AddImage(bg);
+
+                // === TABLA ===
+                iTextSharp.text.pdf.PdfPTable tabla = new iTextSharp.text.pdf.PdfPTable(5);
+                tabla.TotalWidth = doc.PageSize.Width - 40;
+                tabla.LockedWidth = true;
+                tabla.SetWidths(new float[] { 1f, 1f, 1f, 1f, 2f });
+
+                // Posición (control total)
+                float x = 20;
+                float y = doc.PageSize.Height - 150;   // ✅ AQUÍ SUBIMOS LA TABLA
+
+                // === ENCABEZADOS ===
+                iTextSharp.text.Font fontEncabezado =
+                    iTextSharp.text.FontFactory.GetFont(iTextSharp.text.FontFactory.HELVETICA_BOLD, 10);
+
+                tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("ID", fontEncabezado)));
+                tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("Año", fontEncabezado)));
+                tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("Fibra", fontEncabezado)));
+                tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("Peso Vivo", fontEncabezado)));
+                tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("Observaciones", fontEncabezado)));
+
+                // === FILAS ===
+                iTextSharp.text.Font fontFila =
+                    iTextSharp.text.FontFactory.GetFont(iTextSharp.text.FontFactory.HELVETICA, 9);
+
+                foreach (DataGridViewRow fila in dgv_esquila.Rows)
+                {
+                    if (fila.IsNewRow) continue;
+
+                    string id = fila.Cells["ID"].Value?.ToString() ?? "";
+                    string anio = fila.Cells["Anio"].Value?.ToString() ?? "";
+                    string fibra = fila.Cells["FinuraFibraMicras"].Value?.ToString() ?? "";
+                    string pesoVivo = fila.Cells["PesoVivoKg"].Value?.ToString() ?? "";
+                    string obs = fila.Cells["Observaciones"].Value?.ToString() ?? "";
+
+                    tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(id, fontFila)) { Padding = 3 });
+                    tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(anio, fontFila)) { Padding = 3 });
+                    tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(fibra, fontFila)) { Padding = 3 });
+                    tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(pesoVivo, fontFila)) { Padding = 3 });
+                    tabla.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(obs, fontFila)) { Padding = 3 });
+                }
+
+                // === DIBUJAR LA TABLA EN POSICIÓN EXACTA ===
+                tabla.WriteSelectedRows(0, -1, x, y, writer.DirectContent);
+
+                doc.Close();
+
+                MessageBox.Show("✅ Tabla perfectamente posicionada ✅\n" + rutaPDF);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("ERROR: " + ex.Message);
+            }
+
+        }
+    }
+}
